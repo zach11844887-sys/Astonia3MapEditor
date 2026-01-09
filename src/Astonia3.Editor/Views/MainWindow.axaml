@@ -21,6 +21,8 @@
                 <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S"/>
                 <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S"/>
                 <Separator/>
+                <MenuItem Header="_Export to Image..." Command="{Binding ExportToImageCommand}" InputGesture="Ctrl+E"/>
+                <Separator/>
                 <MenuItem Header="_Close" Command="{Binding CloseDocumentCommand}" InputGesture="Ctrl+W"/>
                 <Separator/>
                 <MenuItem Header="_Load Sprites (Local)..." Command="{Binding LoadSpritesCommand}"/>
@@ -52,6 +54,8 @@
                 <MenuItem Header="_Line (L)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Line"/>
                 <MenuItem Header="_Ellipse (E)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Ellipse"/>
                 <MenuItem Header="E_raser (X)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Eraser"/>
+                <MenuItem Header="_Collision (C)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Collision"/>
+                <MenuItem Header="Auto-_Tile (T)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Auto-Tile"/>
             </MenuItem>
             <MenuItem Header="_Server" Foreground="#F1F1F1">
                 <MenuItem Header="_Connection Settings..." x:Name="ConnectionSettingsMenuItem"/>
@@ -98,6 +102,22 @@
                 <Button Content="Line" Command="{Binding SelectToolByNameCommand}" CommandParameter="Line" Padding="6,4"/>
                 <Button Content="Ellipse" Command="{Binding SelectToolByNameCommand}" CommandParameter="Ellipse" Padding="6,4"/>
                 <Button Content="Eraser" Command="{Binding SelectToolByNameCommand}" CommandParameter="Eraser" Padding="6,4"/>
+                <Button Content="Collision" Command="{Binding SelectToolByNameCommand}" CommandParameter="Collision" Padding="6,4" ToolTip.Tip="Paint collision (C) - Left=Block, Right=Walkable"/>
+                <Button Content="Auto-Tile" Command="{Binding SelectToolByNameCommand}" CommandParameter="Auto-Tile" Padding="6,4" ToolTip.Tip="Paint with auto-tiles (T) - Select a tile set below"/>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <TextBlock Text="Auto-Tile:" VerticalAlignment="Center" Foreground="#969696" Margin="4,0"/>
+                <ComboBox ItemsSource="{Binding AutoTileSets}"
+                          SelectedItem="{Binding SelectedAutoTileSet}"
+                          MinWidth="120" Padding="8,4"
+                          ToolTip.Tip="Select an auto-tile set for the Auto-Tile tool">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
                 <Border Width="1" Background="#3F3F46" Margin="4,2"/>
 
@@ -108,6 +128,18 @@
                     <ComboBoxItem Content="3: Foreground 1"/>
                     <ComboBoxItem Content="4: Foreground 2"/>
                 </ComboBox>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <TextBlock Text="Show:" VerticalAlignment="Center" Foreground="#969696" Margin="4,0"/>
+                <ToggleButton IsChecked="{Binding Layer0Visible}" Content="G1" Padding="4,2" Width="28" ToolTip.Tip="Toggle Ground 1 visibility"/>
+                <ToggleButton IsChecked="{Binding Layer1Visible}" Content="G2" Padding="4,2" Width="28" ToolTip.Tip="Toggle Ground 2 visibility"/>
+                <ToggleButton IsChecked="{Binding Layer2Visible}" Content="F1" Padding="4,2" Width="28" ToolTip.Tip="Toggle Foreground 1 visibility"/>
+                <ToggleButton IsChecked="{Binding Layer3Visible}" Content="F2" Padding="4,2" Width="28" ToolTip.Tip="Toggle Foreground 2 visibility"/>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <ToggleButton IsChecked="{Binding ShowCollisionOverlay}" Content="COL" Padding="4,2" ToolTip.Tip="Toggle collision overlay (red=blocked, green=walkable)"/>
 
                 <Border Width="1" Background="#3F3F46" Margin="4,2"/>
 
@@ -195,7 +227,12 @@
                                         Document="{Binding ActiveDocument}"
                                         Zoom="{Binding ZoomLevel, Mode=TwoWay}"
                                         ShowGrid="{Binding ShowGrid}"
-                                        ShowFlagOverlay="{Binding ShowFlagOverlay}"/>
+                                        ShowFlagOverlay="{Binding ShowFlagOverlay}"
+                                        ShowCollisionOverlay="{Binding ShowCollisionOverlay}"
+                                        Layer0Visible="{Binding Layer0Visible}"
+                                        Layer1Visible="{Binding Layer1Visible}"
+                                        Layer2Visible="{Binding Layer2Visible}"
+                                        Layer3Visible="{Binding Layer3Visible}"/>
                 </DockPanel>
             </Border>
 

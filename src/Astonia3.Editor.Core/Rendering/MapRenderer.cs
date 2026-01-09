@@ -21,6 +21,7 @@ public class MapRenderer
     public bool ShowCharacters { get; set; } = true;
     public bool ShowGrid { get; set; } = false;
     public bool ShowFlagOverlay { get; set; } = false;
+    public bool ShowCollisionOverlay { get; set; } = false;
 
     // Grid and overlay colors
     private readonly SKPaint _gridPaint = new()
@@ -47,6 +48,20 @@ public class MapRenderer
 
     private readonly SKPaint _flagOverlayPaint = new()
     {
+        Style = SKPaintStyle.Fill,
+        IsAntialias = true
+    };
+
+    private readonly SKPaint _collisionBlockedPaint = new()
+    {
+        Color = new SKColor(255, 0, 0, 120), // Red for blocked
+        Style = SKPaintStyle.Fill,
+        IsAntialias = true
+    };
+
+    private readonly SKPaint _collisionWalkablePaint = new()
+    {
+        Color = new SKColor(0, 255, 0, 60), // Green for walkable
         Style = SKPaintStyle.Fill,
         IsAntialias = true
     };
@@ -162,6 +177,12 @@ public class MapRenderer
                 if (ShowFlagOverlay && field.Flags != MapFlags.None)
                 {
                     RenderFlagOverlay(canvas, field, screenX, screenY, options.Zoom);
+                }
+
+                // Render collision overlay
+                if (ShowCollisionOverlay)
+                {
+                    RenderCollisionOverlay(canvas, field, screenX, screenY, options.Zoom);
                 }
 
                 // Render hover highlight
@@ -505,12 +526,43 @@ public class MapRenderer
         }
     }
 
+    private void RenderCollisionOverlay(SKCanvas canvas, MapField field, float screenX, float screenY, float zoom)
+    {
+        bool isBlocked = field.Flags.HasFlag(MapFlags.MoveBlock);
+
+        if (isBlocked)
+        {
+            RenderTileFill(canvas, screenX, screenY, zoom, _collisionBlockedPaint);
+
+            // Draw "X" for blocked tiles
+            using var xPaint = new SKPaint
+            {
+                Color = SKColors.White,
+                TextSize = 12 * zoom,
+                IsAntialias = true,
+                TextAlign = SKTextAlign.Center,
+                FakeBoldText = true
+            };
+            canvas.DrawText("X", screenX, screenY + 5 * zoom, xPaint);
+        }
+        else
+        {
+            // Only show walkable overlay if tile has any content
+            if (field.GroundSprite1 > 0 || field.GroundSprite2 > 0)
+            {
+                RenderTileFill(canvas, screenX, screenY, zoom, _collisionWalkablePaint);
+            }
+        }
+    }
+
     public void Dispose()
     {
         _gridPaint.Dispose();
         _selectionPaint.Dispose();
         _hoverPaint.Dispose();
         _flagOverlayPaint.Dispose();
+        _collisionBlockedPaint.Dispose();
+        _collisionWalkablePaint.Dispose();
         _textPaint.Dispose();
     }
 }

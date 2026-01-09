@@ -4,11 +4,14 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Astonia3.Editor.Core.Models.Map;
+using Astonia3.Editor.Core.Models.AutoTile;
 using Astonia3.Editor.Core.Services.FileIO;
 using Astonia3.Editor.Core.Services.Sprites;
+using Astonia3.Editor.Core.Services.AutoTile;
 using Astonia3.Editor.Core.Commands;
 using Astonia3.Editor.Core.Tools;
 using Astonia3.Editor.Core.Services.Settings;
+using Astonia3.Editor.Core.Services.Export;
 
 namespace Astonia3.Editor.ViewModels;
 
@@ -17,6 +20,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IMapFileService _mapFileService;
     private readonly IPakFileService _spriteService;
     private readonly IEntityService _entityService;
+    private readonly AutoTileService _autoTileService;
     private readonly CommandManager _commandManager;
     private readonly ToolManager _toolManager;
 
@@ -63,6 +67,21 @@ public partial class MainWindowViewModel : ViewModelBase
     private int _activeLayer = 0;
 
     [ObservableProperty]
+    private bool _layer0Visible = true;
+
+    [ObservableProperty]
+    private bool _layer1Visible = true;
+
+    [ObservableProperty]
+    private bool _layer2Visible = true;
+
+    [ObservableProperty]
+    private bool _layer3Visible = true;
+
+    [ObservableProperty]
+    private bool _showCollisionOverlay = false;
+
+    [ObservableProperty]
     private int _selectedSpriteId = 1;
 
     [ObservableProperty]
@@ -83,6 +102,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private PrefabBrowserViewModel _prefabBrowser;
 
+    [ObservableProperty]
+    private ObservableCollection<AutoTileSet> _autoTileSets = [];
+
+    [ObservableProperty]
+    private AutoTileSet? _selectedAutoTileSet;
+
     public bool HasActiveDocument => ActiveDocument != null;
     public string ActiveToolName => ActiveTool?.Name ?? "None";
     public CommandManager CommandManager => _commandManager;
@@ -101,8 +126,9 @@ public partial class MainWindowViewModel : ViewModelBase
         _mapFileService = mapFileService;
         _spriteService = spriteService;
         _entityService = entityService;
+        _autoTileService = new AutoTileService();
         _commandManager = new CommandManager();
-        _toolManager = new ToolManager(_commandManager);
+        _toolManager = new ToolManager(_commandManager, _autoTileService);
         _entityBrowser = new EntityBrowserViewModel(entityService);
         _spriteBrowser = new SpriteBrowserViewModel(spriteService);
         _inspector = new InspectorViewModel(spriteService);
@@ -117,6 +143,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
         // Subscribe to sprite selection
         _spriteBrowser.SpriteSelected += OnSpriteSelected;
+
+        // Subscribe to auto-tile set changes
+        _autoTileService.TileSetsChanged += OnAutoTileSetsChanged;
 
         // Set initial active tool
         ActiveTool = _toolManager.ActiveTool;
@@ -188,6 +217,57 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 StatusText = $"Error loading file: {ex.Message}";
             }
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportToImage()
+    {
+        if (ActiveDocument == null)
+        {
+            StatusText = "No map to export";
+            return;
+        }
+
+        var topLevel = TopLevel.GetTopLevel(App.MainWindow);
+        if (topLevel == null) return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export Map as Image",
+            DefaultExtension = "png",
+            SuggestedFileName = Path.GetFileNameWithoutExtension(ActiveDocument.FileName) + "_export",
+            FileTypeChoices =
+            [
+                new FilePickerFileType("PNG Image") { Patterns = ["*.png"] },
+                new FilePickerFileType("JPEG Image") { Patterns = ["*.jpg", "*.jpeg"] }
+            ]
+        });
+
+        if (file == null) return;
+
+        try
+        {
+            StatusText = "Exporting map...";
+            var exportService = new MapExportService(_spriteService);
+            var options = new MapExportOptions
+            {
+                Format = file.Path.LocalPath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                         file.Path.LocalPath.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+                    ? SkiaSharp.SKEncodedImageFormat.Jpeg
+                    : SkiaSharp.SKEncodedImageFormat.Png,
+                BackgroundColor = SkiaSharp.SKColors.Black
+            };
+
+            var (width, height) = exportService.CalculateImageSize(ActiveDocument, options);
+            StatusText = $"Exporting {width}x{height} image...";
+
+            await exportService.ExportToFileAsync(ActiveDocument, file.Path.LocalPath, options);
+            StatusText = $"Exported to {Path.GetFileName(file.Path.LocalPath)}";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Export failed: {ex.Message}";
         }
     }
 
@@ -492,6 +572,21 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusText = $"Active layer: {layerName}";
     }
 
+    [RelayCommand]
+    private void ToggleLayerVisibility(int layer)
+    {
+        switch (layer)
+        {
+            case 0: Layer0Visible = !Layer0Visible; break;
+            case 1: Layer1Visible = !Layer1Visible; break;
+            case 2: Layer2Visible = !Layer2Visible; break;
+            case 3: Layer3Visible = !Layer3Visible; break;
+        }
+        RedrawRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public bool[] GetLayerVisibility() => [Layer0Visible, Layer1Visible, Layer2Visible, Layer3Visible];
+
     public void SetSelectedSprite(int spriteId)
     {
         SelectedSpriteId = spriteId;
@@ -613,4 +708,29 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _toolManager.SetSelectedSprite(value);
     }
+
+    partial void OnSelectedAutoTileSetChanged(AutoTileSet? value)
+    {
+        _autoTileService.SelectedTileSet = value;
+        if (value != null)
+        {
+            StatusText = $"Selected auto-tile: {value.Name}";
+        }
+    }
+
+    private void OnAutoTileSetsChanged(object? sender, EventArgs e)
+    {
+        AutoTileSets.Clear();
+        foreach (var tileSet in _autoTileService.TileSets)
+        {
+            AutoTileSets.Add(tileSet);
+        }
+    }
+
+    public async Task LoadAutoTileSets(string projectPath)
+    {
+        await _autoTileService.LoadTileSetsAsync(projectPath);
+    }
+
+    public AutoTileService AutoTileService => _autoTileService;
 }

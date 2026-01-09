@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Astonia3.Editor.Core.Commands;
 using Astonia3.Editor.Core.Models.Map;
+using Astonia3.Editor.Core.Services.AutoTile;
 
 namespace Astonia3.Editor.Core.Tools;
 
@@ -13,6 +14,7 @@ public class ToolManager
     private ITool? _activeTool;
     private ITool? _previousTool;
     private readonly ToolContext _context;
+    private readonly AutoTileService? _autoTileService;
 
     /// <summary>All available tools</summary>
     public ReadOnlyCollection<ITool> Tools => _tools.AsReadOnly();
@@ -36,11 +38,15 @@ public class ToolManager
     /// <summary>The shared tool context</summary>
     public ToolContext Context => _context;
 
+    /// <summary>The auto-tile service for auto-tile tools</summary>
+    public AutoTileService? AutoTileService => _autoTileService;
+
     /// <summary>Event fired when the active tool changes</summary>
     public event EventHandler<ToolChangedEventArgs>? ActiveToolChanged;
 
-    public ToolManager(CommandManager commandManager)
+    public ToolManager(CommandManager commandManager, AutoTileService? autoTileService = null)
     {
+        _autoTileService = autoTileService;
         _context = new ToolContext
         {
             CommandManager = commandManager,
@@ -56,6 +62,13 @@ public class ToolManager
         RegisterTool(new RectangleTool());
         RegisterTool(new LineTool());
         RegisterTool(new EllipseTool());
+        RegisterTool(new CollisionTool());
+
+        // Register auto-tile tool if service is available
+        if (_autoTileService != null)
+        {
+            RegisterTool(new AutoTileTool(_autoTileService));
+        }
 
         // Default to brush tool
         ActiveTool = _tools.FirstOrDefault();

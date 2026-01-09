@@ -86,6 +86,51 @@ public class MapCanvas : Control
         set => SetValue(ShowFlagOverlayProperty, value);
     }
 
+    public static readonly StyledProperty<bool> Layer0VisibleProperty =
+        AvaloniaProperty.Register<MapCanvas, bool>(nameof(Layer0Visible), true);
+
+    public bool Layer0Visible
+    {
+        get => GetValue(Layer0VisibleProperty);
+        set => SetValue(Layer0VisibleProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> Layer1VisibleProperty =
+        AvaloniaProperty.Register<MapCanvas, bool>(nameof(Layer1Visible), true);
+
+    public bool Layer1Visible
+    {
+        get => GetValue(Layer1VisibleProperty);
+        set => SetValue(Layer1VisibleProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> Layer2VisibleProperty =
+        AvaloniaProperty.Register<MapCanvas, bool>(nameof(Layer2Visible), true);
+
+    public bool Layer2Visible
+    {
+        get => GetValue(Layer2VisibleProperty);
+        set => SetValue(Layer2VisibleProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> Layer3VisibleProperty =
+        AvaloniaProperty.Register<MapCanvas, bool>(nameof(Layer3Visible), true);
+
+    public bool Layer3Visible
+    {
+        get => GetValue(Layer3VisibleProperty);
+        set => SetValue(Layer3VisibleProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> ShowCollisionOverlayProperty =
+        AvaloniaProperty.Register<MapCanvas, bool>(nameof(ShowCollisionOverlay), false);
+
+    public bool ShowCollisionOverlay
+    {
+        get => GetValue(ShowCollisionOverlayProperty);
+        set => SetValue(ShowCollisionOverlayProperty, value);
+    }
+
     #endregion
 
     #region Events
@@ -301,6 +346,11 @@ public class MapCanvas : Control
         // Update renderer settings using captured values
         _renderer.ShowGrid = showGrid;
         _renderer.ShowFlagOverlay = showFlagOverlay;
+        _renderer.ShowGroundLayer1 = Layer0Visible;
+        _renderer.ShowGroundLayer2 = Layer1Visible;
+        _renderer.ShowForegroundLayer1 = Layer2Visible;
+        _renderer.ShowForegroundLayer2 = Layer3Visible;
+        _renderer.ShowCollisionOverlay = ShowCollisionOverlay;
 
         // Create render options
         var options = new MapRenderOptions

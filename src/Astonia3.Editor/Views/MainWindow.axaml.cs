@@ -363,6 +363,10 @@ public partial class MainWindow : Window
                 Key.C when e.KeyModifiers.HasFlag(KeyModifiers.Control) => ConsoleKey.C,
                 Key.V when e.KeyModifiers.HasFlag(KeyModifiers.Control) => ConsoleKey.V,
                 Key.X when e.KeyModifiers.HasFlag(KeyModifiers.Control) => ConsoleKey.X,
+                // Transform keys for select tool (when select tool is active)
+                Key.R when vm.ActiveTool?.Name == "Select" => ConsoleKey.R,
+                Key.H when vm.ActiveTool?.Name == "Select" => ConsoleKey.H,
+                Key.V when vm.ActiveTool?.Name == "Select" && !e.KeyModifiers.HasFlag(KeyModifiers.Control) => ConsoleKey.V,
                 _ => null
             };
 

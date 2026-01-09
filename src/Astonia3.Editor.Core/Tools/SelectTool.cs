@@ -5,20 +5,23 @@ namespace Astonia3.Editor.Core.Tools;
 
 /// <summary>
 /// Selection tool for selecting rectangular areas.
-/// Supports copy, paste, delete, and move operations.
+/// Supports multi-select, copy, paste, delete, move, and transform operations.
 /// </summary>
 public class SelectTool : ToolBase
 {
     public override string Name => "Select";
-    public override string Description => "Select area (S) - Ctrl+C copy, Ctrl+V paste";
+    public override string Description => "Select area (S) - Shift+drag to add, Ctrl+C/V/X, R rotate, H/V flip";
     public override char Shortcut => 'S';
 
     private int _startX;
     private int _startY;
     private bool _isSelecting;
 
-    /// <summary>Current selection bounds</summary>
+    /// <summary>Current selection bounds (bounding box of all selected tiles)</summary>
     public (int x1, int y1, int x2, int y2)? Selection { get; private set; }
+
+    /// <summary>Set of individually selected tile coordinates</summary>
+    private HashSet<(int x, int y)> _selectedTiles = new();
 
     /// <summary>Clipboard contents</summary>
     public MapField[,]? Clipboard { get; private set; }
@@ -34,11 +37,21 @@ public class SelectTool : ToolBase
 
         if (button == MouseButton.Left)
         {
+            // If Shift is NOT held, clear existing selection
+            if (!context.IsShiftHeld)
+            {
+                ClearSelectionFlags(context);
+                _selectedTiles.Clear();
+            }
+
             _startX = tileX;
             _startY = tileY;
             _isSelecting = true;
-            Selection = (tileX, tileY, tileX, tileY);
-            UpdateSelectionFlags(context, true);
+
+            // Add the initial tile
+            _selectedTiles.Add((tileX, tileY));
+            UpdateBoundingBox();
+            UpdateSelectionFlags(context);
         }
     }
 
@@ -46,14 +59,30 @@ public class SelectTool : ToolBase
     {
         if (_isSelecting)
         {
-            ClearSelectionFlags(context);
-            Selection = (
-                Math.Min(_startX, tileX),
-                Math.Min(_startY, tileY),
-                Math.Max(_startX, tileX),
-                Math.Max(_startY, tileY)
-            );
-            UpdateSelectionFlags(context, true);
+            // Calculate rectangle from start to current
+            int minX = Math.Min(_startX, tileX);
+            int maxX = Math.Max(_startX, tileX);
+            int minY = Math.Min(_startY, tileY);
+            int maxY = Math.Max(_startY, tileY);
+
+            // If not extending (no shift), clear and rebuild selection
+            if (!context.IsShiftHeld)
+            {
+                ClearSelectionFlags(context);
+                _selectedTiles.Clear();
+            }
+
+            // Add all tiles in the rectangle
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    _selectedTiles.Add((x, y));
+                }
+            }
+
+            UpdateBoundingBox();
+            UpdateSelectionFlags(context);
             context.RequestRedraw?.Invoke();
         }
 
@@ -71,7 +100,7 @@ public class SelectTool : ToolBase
                 var sel = Selection.Value;
                 int width = sel.x2 - sel.x1 + 1;
                 int height = sel.y2 - sel.y1 + 1;
-                context.UpdateStatus?.Invoke($"Selected {width}x{height} area");
+                context.UpdateStatus?.Invoke($"Selected {_selectedTiles.Count} tiles ({width}x{height} bounds)");
 
                 SelectionChanged?.Invoke(this, new SelectionChangedEventArgs(
                     sel.x1, sel.y1, sel.x2, sel.y2
@@ -99,14 +128,49 @@ public class SelectTool : ToolBase
                     break;
             }
         }
-        else if (key == ConsoleKey.Delete)
+        else
         {
-            DeleteSelection(context);
+            switch (key)
+            {
+                case ConsoleKey.Delete:
+                    DeleteSelection(context);
+                    break;
+                case ConsoleKey.Escape:
+                    ClearSelection(context);
+                    break;
+                case ConsoleKey.R:
+                    RotateSelection(context, clockwise: true);
+                    break;
+                case ConsoleKey.H:
+                    FlipSelectionHorizontal(context);
+                    break;
+                case ConsoleKey.V when !context.IsCtrlHeld:
+                    FlipSelectionVertical(context);
+                    break;
+            }
         }
-        else if (key == ConsoleKey.Escape)
+    }
+
+    private void UpdateBoundingBox()
+    {
+        if (_selectedTiles.Count == 0)
         {
-            ClearSelection(context);
+            Selection = null;
+            return;
         }
+
+        int minX = int.MaxValue, minY = int.MaxValue;
+        int maxX = int.MinValue, maxY = int.MinValue;
+
+        foreach (var (x, y) in _selectedTiles)
+        {
+            minX = Math.Min(minX, x);
+            minY = Math.Min(minY, y);
+            maxX = Math.Max(maxX, x);
+            maxY = Math.Max(maxY, y);
+        }
+
+        Selection = (minX, minY, maxX, maxY);
     }
 
     public void CopySelection(ToolContext context)
@@ -125,12 +189,21 @@ public class SelectTool : ToolBase
         {
             for (int x = 0; x < width; x++)
             {
-                var field = context.Document.GetField(sel.x1 + x, sel.y1 + y);
-                Clipboard[x, y] = field != null ? (MapField)field.Clone() : new MapField();
+                // Only copy tiles that are actually selected
+                if (_selectedTiles.Contains((sel.x1 + x, sel.y1 + y)))
+                {
+                    var field = context.Document.GetField(sel.x1 + x, sel.y1 + y);
+                    Clipboard[x, y] = field != null ? (MapField)field.Clone() : new MapField();
+                }
+                else
+                {
+                    // Mark as empty (not part of selection)
+                    Clipboard[x, y] = new MapField { ExtendedFlags = EditorFlags.NotInSelection };
+                }
             }
         }
 
-        context.UpdateStatus?.Invoke($"Copied {width}x{height} area to clipboard");
+        context.UpdateStatus?.Invoke($"Copied {_selectedTiles.Count} tiles to clipboard");
     }
 
     public void CutSelection(ToolContext context)
@@ -156,6 +229,10 @@ public class SelectTool : ToolBase
         {
             for (int x = 0; x < ClipboardWidth; x++)
             {
+                // Skip tiles that weren't part of the original selection
+                if (Clipboard[x, y].ExtendedFlags.HasFlag(EditorFlags.NotInSelection))
+                    continue;
+
                 int targetX = pasteX + x;
                 int targetY = pasteY + y;
 
@@ -164,8 +241,11 @@ public class SelectTool : ToolBase
                 var field = context.Document.GetField(targetX, targetY);
                 if (field == null) continue;
 
-                batch.AddChange(targetX, targetY, Clipboard[x, y]);
-                field.CopyFrom(Clipboard[x, y]);
+                var tileToPlace = (MapField)Clipboard[x, y].Clone();
+                tileToPlace.ExtendedFlags &= ~EditorFlags.NotInSelection;
+
+                batch.AddChange(targetX, targetY, tileToPlace);
+                field.CopyFrom(tileToPlace);
                 count++;
             }
         }
@@ -180,26 +260,22 @@ public class SelectTool : ToolBase
 
     public void DeleteSelection(ToolContext context)
     {
-        if (context.Document == null || !Selection.HasValue) return;
+        if (context.Document == null || _selectedTiles.Count == 0) return;
 
-        var sel = Selection.Value;
         var batch = new BatchTileCommand(context.Document, "Delete selection");
         int count = 0;
 
-        for (int y = sel.y1; y <= sel.y2; y++)
+        foreach (var (x, y) in _selectedTiles)
         {
-            for (int x = sel.x1; x <= sel.x2; x++)
-            {
-                if (!context.Document.IsInBounds(x, y)) continue;
+            if (!context.Document.IsInBounds(x, y)) continue;
 
-                var field = context.Document.GetField(x, y);
-                if (field == null) continue;
+            var field = context.Document.GetField(x, y);
+            if (field == null) continue;
 
-                var newField = new MapField();
-                batch.AddChange(x, y, newField);
-                field.Clear();
-                count++;
-            }
+            var newField = new MapField();
+            batch.AddChange(x, y, newField);
+            field.Clear();
+            count++;
         }
 
         if (count > 0)
@@ -210,31 +286,222 @@ public class SelectTool : ToolBase
         }
     }
 
+    public void RotateSelection(ToolContext context, bool clockwise)
+    {
+        if (context.Document == null || !Selection.HasValue || _selectedTiles.Count == 0) return;
+
+        var sel = Selection.Value;
+        int width = sel.x2 - sel.x1 + 1;
+        int height = sel.y2 - sel.y1 + 1;
+
+        // Copy current tiles
+        var tiles = new Dictionary<(int x, int y), MapField>();
+        foreach (var (x, y) in _selectedTiles)
+        {
+            var field = context.Document.GetField(x, y);
+            if (field != null)
+            {
+                tiles[(x - sel.x1, y - sel.y1)] = (MapField)field.Clone();
+            }
+        }
+
+        // Create batch command
+        var batch = new BatchTileCommand(context.Document, clockwise ? "Rotate CW" : "Rotate CCW");
+
+        // Clear original tiles first
+        foreach (var (x, y) in _selectedTiles)
+        {
+            var field = context.Document.GetField(x, y);
+            if (field != null)
+            {
+                batch.AddChange(x, y, new MapField());
+            }
+        }
+
+        // Place rotated tiles
+        var newSelectedTiles = new HashSet<(int x, int y)>();
+        foreach (var ((localX, localY), tileData) in tiles)
+        {
+            int newLocalX, newLocalY;
+            if (clockwise)
+            {
+                // 90° CW: (x, y) -> (height-1-y, x)
+                newLocalX = height - 1 - localY;
+                newLocalY = localX;
+            }
+            else
+            {
+                // 90° CCW: (x, y) -> (y, width-1-x)
+                newLocalX = localY;
+                newLocalY = width - 1 - localX;
+            }
+
+            int targetX = sel.x1 + newLocalX;
+            int targetY = sel.y1 + newLocalY;
+
+            if (context.Document.IsInBounds(targetX, targetY))
+            {
+                var field = context.Document.GetField(targetX, targetY);
+                if (field != null)
+                {
+                    batch.AddChange(targetX, targetY, tileData);
+                    newSelectedTiles.Add((targetX, targetY));
+                }
+            }
+        }
+
+        // Execute and update
+        context.CommandManager.Execute(batch);
+
+        // Update selection
+        ClearSelectionFlags(context);
+        _selectedTiles = newSelectedTiles;
+        UpdateBoundingBox();
+        UpdateSelectionFlags(context);
+
+        context.RequestRedraw?.Invoke();
+        context.UpdateStatus?.Invoke($"Rotated {tiles.Count} tiles {(clockwise ? "clockwise" : "counter-clockwise")}");
+    }
+
+    public void FlipSelectionHorizontal(ToolContext context)
+    {
+        if (context.Document == null || !Selection.HasValue || _selectedTiles.Count == 0) return;
+
+        var sel = Selection.Value;
+        int width = sel.x2 - sel.x1 + 1;
+
+        // Copy current tiles
+        var tiles = new Dictionary<(int x, int y), MapField>();
+        foreach (var (x, y) in _selectedTiles)
+        {
+            var field = context.Document.GetField(x, y);
+            if (field != null)
+            {
+                tiles[(x - sel.x1, y - sel.y1)] = (MapField)field.Clone();
+            }
+        }
+
+        var batch = new BatchTileCommand(context.Document, "Flip Horizontal");
+
+        // Clear original tiles
+        foreach (var (x, y) in _selectedTiles)
+        {
+            var field = context.Document.GetField(x, y);
+            if (field != null)
+            {
+                batch.AddChange(x, y, new MapField());
+            }
+        }
+
+        // Place flipped tiles
+        var newSelectedTiles = new HashSet<(int x, int y)>();
+        foreach (var ((localX, localY), tileData) in tiles)
+        {
+            int newLocalX = width - 1 - localX;
+            int targetX = sel.x1 + newLocalX;
+            int targetY = sel.y1 + localY;
+
+            if (context.Document.IsInBounds(targetX, targetY))
+            {
+                var field = context.Document.GetField(targetX, targetY);
+                if (field != null)
+                {
+                    batch.AddChange(targetX, targetY, tileData);
+                    newSelectedTiles.Add((targetX, targetY));
+                }
+            }
+        }
+
+        context.CommandManager.Execute(batch);
+
+        ClearSelectionFlags(context);
+        _selectedTiles = newSelectedTiles;
+        UpdateBoundingBox();
+        UpdateSelectionFlags(context);
+
+        context.RequestRedraw?.Invoke();
+        context.UpdateStatus?.Invoke($"Flipped {tiles.Count} tiles horizontally");
+    }
+
+    public void FlipSelectionVertical(ToolContext context)
+    {
+        if (context.Document == null || !Selection.HasValue || _selectedTiles.Count == 0) return;
+
+        var sel = Selection.Value;
+        int height = sel.y2 - sel.y1 + 1;
+
+        // Copy current tiles
+        var tiles = new Dictionary<(int x, int y), MapField>();
+        foreach (var (x, y) in _selectedTiles)
+        {
+            var field = context.Document.GetField(x, y);
+            if (field != null)
+            {
+                tiles[(x - sel.x1, y - sel.y1)] = (MapField)field.Clone();
+            }
+        }
+
+        var batch = new BatchTileCommand(context.Document, "Flip Vertical");
+
+        // Clear original tiles
+        foreach (var (x, y) in _selectedTiles)
+        {
+            var field = context.Document.GetField(x, y);
+            if (field != null)
+            {
+                batch.AddChange(x, y, new MapField());
+            }
+        }
+
+        // Place flipped tiles
+        var newSelectedTiles = new HashSet<(int x, int y)>();
+        foreach (var ((localX, localY), tileData) in tiles)
+        {
+            int newLocalY = height - 1 - localY;
+            int targetX = sel.x1 + localX;
+            int targetY = sel.y1 + newLocalY;
+
+            if (context.Document.IsInBounds(targetX, targetY))
+            {
+                var field = context.Document.GetField(targetX, targetY);
+                if (field != null)
+                {
+                    batch.AddChange(targetX, targetY, tileData);
+                    newSelectedTiles.Add((targetX, targetY));
+                }
+            }
+        }
+
+        context.CommandManager.Execute(batch);
+
+        ClearSelectionFlags(context);
+        _selectedTiles = newSelectedTiles;
+        UpdateBoundingBox();
+        UpdateSelectionFlags(context);
+
+        context.RequestRedraw?.Invoke();
+        context.UpdateStatus?.Invoke($"Flipped {tiles.Count} tiles vertically");
+    }
+
     public void ClearSelection(ToolContext context)
     {
         ClearSelectionFlags(context);
+        _selectedTiles.Clear();
         Selection = null;
         context.RequestRedraw?.Invoke();
         context.UpdateStatus?.Invoke("Selection cleared");
     }
 
-    private void UpdateSelectionFlags(ToolContext context, bool selected)
+    private void UpdateSelectionFlags(ToolContext context)
     {
-        if (context.Document == null || !Selection.HasValue) return;
+        if (context.Document == null) return;
 
-        var sel = Selection.Value;
-        for (int y = sel.y1; y <= sel.y2; y++)
+        foreach (var (x, y) in _selectedTiles)
         {
-            for (int x = sel.x1; x <= sel.x2; x++)
+            var field = context.Document.GetField(x, y);
+            if (field != null)
             {
-                var field = context.Document.GetField(x, y);
-                if (field != null)
-                {
-                    if (selected)
-                        field.ExtendedFlags |= EditorFlags.Selected;
-                    else
-                        field.ExtendedFlags &= ~EditorFlags.Selected;
-                }
+                field.ExtendedFlags |= EditorFlags.Selected;
             }
         }
     }
@@ -254,6 +521,7 @@ public class SelectTool : ToolBase
     {
         ClearSelectionFlags(context);
         _isSelecting = false;
+        _selectedTiles.Clear();
         base.OnDeactivate(context);
     }
 }

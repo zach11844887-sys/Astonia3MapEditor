@@ -158,5 +158,8 @@ public enum EditorFlags : uint
     Modified = 1 << 2,
 
     /// <summary>Tile is part of clipboard copy</summary>
-    Copied = 1 << 3
+    Copied = 1 << 3,
+
+    /// <summary>Tile is not part of selection (used for sparse clipboard)</summary>
+    NotInSelection = 1 << 4
 }
