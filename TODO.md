@@ -3,32 +3,32 @@
 ## High Priority
 
 ### Drag-and-Drop Editing
-- [ ] Implement DragDropService for sprite dragging
-- [ ] Add drag initiation from sprite browser
-- [ ] Add drop handling on map canvas
-- [ ] Show sprite preview during drag
+- [x] Implement DragDropService for sprite dragging
+- [x] Add drag initiation from sprite browser
+- [x] Add drop handling on map canvas
+- [x] Show sprite preview during drag
 - [ ] Support drag-and-drop for entities (characters, items)
 
 ### Local-First Server Sync
-- [ ] Create ProjectSettings model for local projects
-- [ ] Implement SFTP pull (download from server)
-- [ ] Implement SFTP push (upload to server)
-- [ ] Add sync status indicators (synced, modified, conflict)
-- [ ] Create Sync Panel UI with Pull/Push buttons
+- [x] Create ProjectSettings model for local projects
+- [x] Implement SFTP pull (download from server)
+- [x] Implement SFTP push (upload to server)
+- [x] Add sync status indicators (synced, modified, conflict)
+- [x] Create Sync Panel UI with Pull/Push buttons
 
 ### Prefab System
-- [ ] Design prefab storage format (JSON + thumbnails)
-- [ ] Create "Save as Prefab" from selection
-- [ ] Implement Prefab Browser panel with categories
-- [ ] Add prefab drag-and-drop placement
-- [ ] Generate thumbnail previews for prefabs
-- [ ] Support prefab search and filtering
+- [x] Design prefab storage format (JSON + thumbnails)
+- [x] Create "Save as Prefab" from selection
+- [x] Implement Prefab Browser panel with categories
+- [x] Add prefab drag-and-drop placement
+- [x] Generate thumbnail previews for prefabs
+- [x] Support prefab search and filtering
 
 ### Documentation
 - [x] Create README.md
 - [x] Create CONTRIBUTING.md
 - [x] Create TODO.md
-- [ ] Add LICENSE file
+- [x] Add LICENSE file
 - [ ] Add screenshots to README
 
 ## Medium Priority
@@ -101,6 +101,25 @@
 - [x] Zoom and pan controls
 - [x] 4-layer sprite system
 - [x] Tile inspector panel
+
+### Drag-and-Drop (New)
+- [x] DragDropService for cross-component drag management
+- [x] Sprite drag from browser with threshold detection
+- [x] Drop handling with sprite placement commands
+- [x] Drag preview rendering on canvas
+
+### Server Sync (New)
+- [x] ProjectSettings model for local project configuration
+- [x] SFTP-based Pull/Push operations
+- [x] Sync status indicators
+- [x] Sync Panel UI in right sidebar
+
+### Prefab System (New)
+- [x] JSON-based prefab storage format
+- [x] PrefabService for CRUD operations
+- [x] PrefabBrowserView with categories
+- [x] Prefab drag-and-drop placement
+- [x] PlacePrefabCommand with undo support
 
 ## Known Issues
 
