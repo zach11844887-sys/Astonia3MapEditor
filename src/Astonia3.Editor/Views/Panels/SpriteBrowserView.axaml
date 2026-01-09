@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Astonia3.Editor.ViewModels"
+             xmlns:converters="using:Astonia3.Editor.Converters"
+             mc:Ignorable="d" d:DesignWidth="250" d:DesignHeight="500"
+             x:Class="Astonia3.Editor.Views.Panels.SpriteBrowserView"
+             x:DataType="vm:SpriteBrowserViewModel">
+
+    <UserControl.Resources>
+        <converters:BoolToBackgroundConverter x:Key="BoolToBackgroundConverter"/>
+        <converters:SpriteToBitmapConverter x:Key="SpriteToBitmapConverter"/>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Search and controls bar -->
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="4">
+            <!-- Search -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Grid.Column="0"
+                         Text="{Binding SearchQuery}"
+                         Watermark="Search by ID..."
+                         Padding="8,4"/>
+                <Button Grid.Column="1"
+                        Content="X"
+                        Command="{Binding ClearSearchCommand}"
+                        Padding="8,4"
+                        Margin="4,0,0,0"
+                        IsVisible="{Binding SearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        ToolTip.Tip="Clear search"/>
+            </Grid>
+
+            <!-- Zoom controls -->
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Content="-" Command="{Binding ZoomOutCommand}" Padding="8,4" Width="32"/>
+                <TextBlock Text="{Binding GridSize, StringFormat={}{0}px}"
+                           VerticalAlignment="Center"
+                           Width="40"
+                           TextAlignment="Center"/>
+                <Button Content="+" Command="{Binding ZoomInCommand}" Padding="8,4" Width="32"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Pagination controls -->
+        <Border DockPanel.Dock="Bottom" Padding="4" Background="#252526">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                <Button Grid.Column="0"
+                        Content="&#x23EE;"
+                        Command="{Binding FirstPageCommand}"
+                        Padding="8,4"
+                        Width="32"
+                        IsEnabled="{Binding CanGoPreviousPage}"
+                        ToolTip.Tip="First page"/>
+                <Button Grid.Column="1"
+                        Content="&#x25C0;"
+                        Command="{Binding PreviousPageCommand}"
+                        Padding="8,4"
+                        Width="32"
+                        Margin="4,0,0,0"
+                        IsEnabled="{Binding CanGoPreviousPage}"
+                        ToolTip.Tip="Previous page"/>
+                <TextBlock Grid.Column="2"
+                           Text="{Binding StatusText}"
+                           FontSize="11"
+                           Foreground="#CCCCCC"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="3"
+                        Content="&#x25B6;"
+                        Command="{Binding NextPageCommand}"
+                        Padding="8,4"
+                        Width="32"
+                        Margin="0,0,4,0"
+                        IsEnabled="{Binding CanGoNextPage}"
+                        ToolTip.Tip="Next page"/>
+                <Button Grid.Column="4"
+                        Content="&#x23ED;"
+                        Command="{Binding LastPageCommand}"
+                        Padding="8,4"
+                        Width="32"
+                        IsEnabled="{Binding CanGoNextPage}"
+                        ToolTip.Tip="Last page"/>
+            </Grid>
+        </Border>
+
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Padding="8,4" Background="#2D2D30">
+            <TextBlock FontSize="11" Foreground="#007ACC"
+                       IsVisible="{Binding SelectedSprite, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Run Text="Selected: "/>
+                <Run Text="{Binding SelectedSprite.Id}"/>
+            </TextBlock>
+        </Border>
+
+        <!-- Sprite grid -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding FilteredSprites}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Command="{ReflectionBinding DataContext.SelectSpriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Padding="2"
+                                Margin="2"
+                                Background="{Binding IsSelected, Converter={StaticResource BoolToBackgroundConverter}}"
+                                ToolTip.Tip="{Binding Id, StringFormat='Sprite {0}'}">
+                            <Border Width="{ReflectionBinding DataContext.GridSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Height="{ReflectionBinding DataContext.GridSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Background="#1A1A1A"
+                                    CornerRadius="2"
+                                    ClipToBounds="True">
+                                <Grid>
+                                    <!-- Sprite thumbnail image -->
+                                    <Image Source="{Binding Sprite, Converter={StaticResource SpriteToBitmapConverter}}"
+                                           Stretch="Uniform"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                                    <!-- Sprite ID (shown when no image) -->
+                                    <TextBlock Text="{Binding Id}"
+                                               FontSize="10"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Foreground="#666666"
+                                               IsVisible="{Binding Sprite.Bitmap, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                    <!-- Dimensions -->
+                                    <TextBlock FontSize="8"
+                                               Foreground="#888888"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Bottom"
+                                               Margin="2">
+                                        <Run Text="{Binding Width}"/>
+                                        <Run Text="x"/>
+                                        <Run Text="{Binding Height}"/>
+                                    </TextBlock>
+                                </Grid>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Astonia3.Editor.Views.Dialogs.ServerConnectionDialog"
+        Title="Server Connection"
+        Width="400" Height="380"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#252526">
+
+    <Grid RowDefinitions="*,Auto" Margin="16">
+        <!-- Settings Form -->
+        <StackPanel Grid.Row="0" Spacing="12">
+            <TextBlock Text="SSH Connection" FontSize="16" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="100,*">
+                    <TextBlock Text="Host:" VerticalAlignment="Center" Foreground="#CCCCCC"/>
+                    <TextBox Grid.Column="1" x:Name="HostTextBox" Padding="8,6"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="100,*">
+                    <TextBlock Text="SSH Port:" VerticalAlignment="Center" Foreground="#CCCCCC"/>
+                    <TextBox Grid.Column="1" x:Name="PortTextBox" Width="80" HorizontalAlignment="Left" Padding="8,6"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="100,*">
+                    <TextBlock Text="Username:" VerticalAlignment="Center" Foreground="#CCCCCC"/>
+                    <TextBox Grid.Column="1" x:Name="UsernameTextBox" Padding="8,6"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="100,*">
+                    <TextBlock Text="Password:" VerticalAlignment="Center" Foreground="#CCCCCC"/>
+                    <TextBox Grid.Column="1" x:Name="PasswordTextBox" PasswordChar="*" Padding="8,6"/>
+                </Grid>
+            </StackPanel>
+
+            <Separator Background="#3F3F46" Margin="0,8"/>
+
+            <TextBlock Text="Server Settings" FontSize="14" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="100,*">
+                    <TextBlock Text="Server Path:" VerticalAlignment="Center" Foreground="#CCCCCC"/>
+                    <TextBox Grid.Column="1" x:Name="ServerPathTextBox" Padding="8,6"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="100,*">
+                    <TextBlock Text="Area ID:" VerticalAlignment="Center" Foreground="#CCCCCC"/>
+                    <TextBox Grid.Column="1" x:Name="AreaIdTextBox" Width="80" HorizontalAlignment="Left" Padding="8,6"/>
+                </Grid>
+            </StackPanel>
+
+            <Separator Background="#3F3F46" Margin="0,8"/>
+
+            <!-- Status -->
+            <TextBlock x:Name="StatusText" Text="Not connected" Foreground="#969696" FontSize="12"/>
+        </StackPanel>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
+            <Button x:Name="ConnectButton" Content="Connect" Padding="16,8" Click="OnConnectClick"/>
+            <Button x:Name="DisconnectButton" Content="Disconnect" Padding="16,8" Click="OnDisconnectClick" IsEnabled="False"/>
+            <Button Content="Save Settings" Padding="16,8" Click="OnSaveClick"/>
+            <Button Content="Close" Padding="16,8" Click="OnCloseClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Astonia3.Editor.Views.Dialogs.RemoteFolderDownloadDialog"
+        Title="Download Folder from Server"
+        Width="600" Height="500"
+        WindowStartupLocation="CenterOwner"
+        Background="#252526">
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="16">
+        <!-- Path bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,8">
+            <Button x:Name="BackButton" Content="Back" Padding="12,6" Margin="0,0,4,0" Click="OnBackClick" IsEnabled="False"/>
+            <Button Grid.Column="1" x:Name="UpButton" Content="Up" Padding="12,6" Margin="0,0,8,0" Click="OnUpClick"/>
+            <TextBox Grid.Column="2" x:Name="PathTextBox" Padding="8,6"/>
+            <Button Grid.Column="3" Content="Go" Padding="12,6" Margin="8,0,0,0" Click="OnGoClick"/>
+        </Grid>
+
+        <!-- Folder list -->
+        <Border Grid.Row="1" Background="#1E1E1E" CornerRadius="4" BorderBrush="#3F3F46" BorderThickness="1">
+            <ListBox x:Name="FolderListBox"
+                     Background="Transparent"
+                     DoubleTapped="OnFolderDoubleTapped"
+                     SelectionChanged="OnFolderSelectionChanged">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Icon}"
+                                       Width="24"
+                                       FontFamily="Segoe UI Symbol"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding Name}"
+                                       VerticalAlignment="Center"
+                                       Foreground="#F1F1F1"/>
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding FileCount}"
+                                       Foreground="#969696"
+                                       VerticalAlignment="Center"
+                                       Margin="16,0,0,0"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- Status and progress -->
+        <StackPanel Grid.Row="2" Margin="0,8,0,8">
+            <TextBlock x:Name="StatusText" Text="Select a folder to download" Foreground="#969696"/>
+            <ProgressBar x:Name="ProgressBar" Height="4" Margin="0,4,0,0" IsVisible="False"/>
+        </StackPanel>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="DownloadButton" Content="Download This Folder" Padding="16,8" Click="OnDownloadClick" IsEnabled="False"/>
+            <Button Content="Cancel" Padding="16,8" Click="OnCancelClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

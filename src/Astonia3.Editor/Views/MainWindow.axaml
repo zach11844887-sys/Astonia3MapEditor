@@ -1,0 +1,288 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Astonia3.Editor.ViewModels"
+        xmlns:controls="using:Astonia3.Editor.Views.Controls"
+        xmlns:panels="using:Astonia3.Editor.Views.Panels"
+        x:Class="Astonia3.Editor.Views.MainWindow"
+        Title="{Binding WindowTitle}"
+        Width="1400" Height="900"
+        MinWidth="1024" MinHeight="600"
+        Background="#1E1E1E"
+        WindowStartupLocation="CenterScreen">
+
+    <DockPanel>
+        <!-- Menu Bar -->
+        <Menu DockPanel.Dock="Top" Background="#2D2D30">
+            <MenuItem Header="_File" Foreground="#F1F1F1">
+                <MenuItem Header="_New Map" Command="{Binding NewMapCommand}" InputGesture="Ctrl+N"/>
+                <MenuItem Header="_Open..." Command="{Binding OpenMapCommand}" InputGesture="Ctrl+O"/>
+                <MenuItem Header="Open from _Server..." x:Name="OpenFromServerMenuItem"/>
+                <Separator/>
+                <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S"/>
+                <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S"/>
+                <Separator/>
+                <MenuItem Header="_Close" Command="{Binding CloseDocumentCommand}" InputGesture="Ctrl+W"/>
+                <Separator/>
+                <MenuItem Header="_Load Sprites (Local)..." Command="{Binding LoadSpritesCommand}"/>
+                <MenuItem Header="Load Sprites from Server..." x:Name="LoadSpritesFromServerMenuItem"/>
+                <Separator/>
+                <MenuItem Header="Load _Entities (Local)..." Command="{Binding LoadEntitiesCommand}"/>
+                <MenuItem Header="Load Entities from Server..." x:Name="LoadEntitiesFromServerMenuItem"/>
+                <Separator/>
+                <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4"/>
+            </MenuItem>
+            <MenuItem Header="_Edit" Foreground="#F1F1F1">
+                <MenuItem Header="_Undo" Command="{Binding UndoCommand}" InputGesture="Ctrl+Z"/>
+                <MenuItem Header="_Redo" Command="{Binding RedoCommand}" InputGesture="Ctrl+Y"/>
+            </MenuItem>
+            <MenuItem Header="_View" Foreground="#F1F1F1">
+                <MenuItem Header="Zoom _In" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus"/>
+                <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+OemMinus"/>
+                <MenuItem Header="_Reset Zoom" Command="{Binding ResetZoomCommand}"/>
+                <Separator/>
+                <MenuItem Header="Show _Grid" Command="{Binding ToggleGridCommand}" InputGesture="G"/>
+                <MenuItem Header="Show _Flags Overlay" Command="{Binding ToggleFlagOverlayCommand}" InputGesture="H"/>
+            </MenuItem>
+            <MenuItem Header="_Tools" Foreground="#F1F1F1">
+                <MenuItem Header="_Brush (B)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Brush"/>
+                <MenuItem Header="_Select (S)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Select"/>
+                <MenuItem Header="_Fill (F)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Fill"/>
+                <MenuItem Header="_Pipette (I)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Pipette"/>
+                <MenuItem Header="_Rectangle (R)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Rectangle"/>
+                <MenuItem Header="_Line (L)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Line"/>
+                <MenuItem Header="_Ellipse (E)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Ellipse"/>
+                <MenuItem Header="E_raser (X)" Command="{Binding SelectToolByNameCommand}" CommandParameter="Eraser"/>
+            </MenuItem>
+            <MenuItem Header="_Server" Foreground="#F1F1F1">
+                <MenuItem Header="_Connection Settings..." x:Name="ConnectionSettingsMenuItem"/>
+                <Separator/>
+                <MenuItem Header="_Reload Map" Command="{Binding Server.ReloadMapCommand}" CommandParameter="{Binding ActiveDocument.FilePath}"/>
+                <Separator/>
+                <MenuItem IsEnabled="False">
+                    <MenuItem.Header>
+                        <TextBlock Text="{Binding Server.StatusMessage}" Foreground="#969696"/>
+                    </MenuItem.Header>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="_Help" Foreground="#F1F1F1">
+                <MenuItem Header="_About Astonia 3 Map Editor"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Background="#2D2D30" Padding="4,2">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Content="New" Command="{Binding NewMapCommand}" Padding="8,4" ToolTip.Tip="New Map (Ctrl+N)"/>
+                <Button Content="Open" Command="{Binding OpenMapCommand}" Padding="8,4" ToolTip.Tip="Open Map (Ctrl+O)"/>
+                <Button Content="Save" Command="{Binding SaveCommand}" Padding="8,4" ToolTip.Tip="Save (Ctrl+S)"/>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <Button Content="Undo" Command="{Binding UndoCommand}" Padding="8,4" ToolTip.Tip="Undo (Ctrl+Z)"/>
+                <Button Content="Redo" Command="{Binding RedoCommand}" Padding="8,4" ToolTip.Tip="Redo (Ctrl+Y)"/>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <Button Content="-" Command="{Binding ZoomOutCommand}" Padding="8,4" Width="32"/>
+                <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}" VerticalAlignment="Center" Width="50" TextAlignment="Center" Foreground="#F1F1F1"/>
+                <Button Content="+" Command="{Binding ZoomInCommand}" Padding="8,4" Width="32"/>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <TextBlock Text="Tool:" VerticalAlignment="Center" Foreground="#969696" Margin="4,0"/>
+                <Button Content="Brush" Command="{Binding SelectToolByNameCommand}" CommandParameter="Brush" Padding="6,4"/>
+                <Button Content="Select" Command="{Binding SelectToolByNameCommand}" CommandParameter="Select" Padding="6,4"/>
+                <Button Content="Fill" Command="{Binding SelectToolByNameCommand}" CommandParameter="Fill" Padding="6,4"/>
+                <Button Content="Pipette" Command="{Binding SelectToolByNameCommand}" CommandParameter="Pipette" Padding="6,4"/>
+                <Button Content="Rect" Command="{Binding SelectToolByNameCommand}" CommandParameter="Rectangle" Padding="6,4"/>
+                <Button Content="Line" Command="{Binding SelectToolByNameCommand}" CommandParameter="Line" Padding="6,4"/>
+                <Button Content="Ellipse" Command="{Binding SelectToolByNameCommand}" CommandParameter="Ellipse" Padding="6,4"/>
+                <Button Content="Eraser" Command="{Binding SelectToolByNameCommand}" CommandParameter="Eraser" Padding="6,4"/>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <TextBlock Text="Layer:" VerticalAlignment="Center" Foreground="#969696" Margin="4,0"/>
+                <ComboBox SelectedIndex="{Binding ActiveLayer}" MinWidth="120" Padding="8,4">
+                    <ComboBoxItem Content="1: Ground 1"/>
+                    <ComboBoxItem Content="2: Ground 2"/>
+                    <ComboBoxItem Content="3: Foreground 1"/>
+                    <ComboBoxItem Content="4: Foreground 2"/>
+                </ComboBox>
+
+                <Border Width="1" Background="#3F3F46" Margin="4,2"/>
+
+                <TextBlock VerticalAlignment="Center" Margin="4,0" Foreground="#F1F1F1">
+                    <Run Text="Active: " Foreground="#969696"/>
+                    <Run Text="{Binding ActiveToolName}" FontWeight="SemiBold"/>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <!-- Status Bar -->
+        <Border DockPanel.Dock="Bottom" Background="#007ACC" Padding="8,2">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding StatusText}" Foreground="White"/>
+                <TextBlock Grid.Column="1" Margin="16,0" Foreground="White">
+                    <Run Text="Tile: "/>
+                    <Run Text="{Binding HoveredTileX}"/>
+                    <Run Text=", "/>
+                    <Run Text="{Binding HoveredTileY}"/>
+                </TextBlock>
+                <TextBlock Grid.Column="2" Margin="16,0" Foreground="White">
+                    <Run Text="Zoom: "/>
+                    <Run Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"/>
+                </TextBlock>
+                <TextBlock Grid.Column="3" Margin="16,0" Foreground="White">
+                    <Run Text="Sprites: "/>
+                    <Run Text="{Binding LoadedSpriteCount}"/>
+                </TextBlock>
+            </Grid>
+        </Border>
+
+        <!-- Main content area -->
+        <Grid ColumnDefinitions="250,5,*,5,300" Background="#1E1E1E">
+
+            <!-- Left Panel: Palette -->
+            <Border Grid.Column="0" Background="#252526" BorderBrush="#3F3F46" BorderThickness="1">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="#2D2D30" Padding="8,4">
+                        <TextBlock Text="Palette" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                    </Border>
+                    <TabControl Background="#252526">
+                        <TabItem Header="Sprites">
+                            <panels:SpriteBrowserView DataContext="{Binding SpriteBrowser}"/>
+                        </TabItem>
+                        <TabItem Header="Entities">
+                            <TextBlock Text="Entities panel here" Margin="8" Foreground="#969696"/>
+                        </TabItem>
+                        <TabItem Header="Presets">
+                            <TextBlock Text="Presets will go here" Margin="8" Foreground="#969696"/>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="5" Background="#3F3F46" ResizeDirection="Columns"/>
+
+            <!-- Center: Map Canvas -->
+            <Border Grid.Column="2" Background="#252526" BorderBrush="#3F3F46" BorderThickness="1">
+                <DockPanel>
+                    <!-- Document tabs - just for tab strip, content is MapCanvas below -->
+                    <TabControl DockPanel.Dock="Top"
+                                ItemsSource="{Binding OpenDocuments}"
+                                SelectedItem="{Binding ActiveDocument}"
+                                Background="#2D2D30"
+                                Padding="0"
+                                Margin="0">
+                        <TabControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{Binding FileName}"/>
+                                    <TextBlock Text="*" IsVisible="{Binding IsModified}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </TabControl.ItemTemplate>
+                        <TabControl.ContentTemplate>
+                            <DataTemplate>
+                                <!-- Empty content - actual map canvas is rendered separately below -->
+                                <Border Height="0" Width="0" IsVisible="False"/>
+                            </DataTemplate>
+                        </TabControl.ContentTemplate>
+                    </TabControl>
+
+                    <!-- Map Canvas -->
+                    <controls:MapCanvas x:Name="MapCanvas"
+                                        Document="{Binding ActiveDocument}"
+                                        Zoom="{Binding ZoomLevel, Mode=TwoWay}"
+                                        ShowGrid="{Binding ShowGrid}"
+                                        ShowFlagOverlay="{Binding ShowFlagOverlay}"/>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="3" Width="5" Background="#3F3F46" ResizeDirection="Columns"/>
+
+            <!-- Right Panel: Inspector and Minimap -->
+            <Border Grid.Column="4" Background="#252526" BorderBrush="#3F3F46" BorderThickness="1">
+                <DockPanel>
+                    <!-- Minimap -->
+                    <Border DockPanel.Dock="Top" Height="200" Background="#1A1A1A" Margin="0,0,0,1">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="#2D2D30" Padding="8,4">
+                                <TextBlock Text="Minimap" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                            </Border>
+                            <controls:MinimapControl x:Name="Minimap"
+                                                     Document="{Binding ActiveDocument}"
+                                                     MapZoom="{Binding ZoomLevel}"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Inspector -->
+                    <DockPanel DataContext="{Binding Inspector}">
+                        <Border DockPanel.Dock="Top" Background="#2D2D30" Padding="8,4">
+                            <TextBlock Text="Inspector" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                        </Border>
+                        <ScrollViewer>
+                            <StackPanel Margin="8" Spacing="8">
+                                <TextBlock Text="Hovered Tile" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Coordinates" Foreground="#969696" FontSize="11"/>
+                                    <TextBlock Foreground="#CCCCCC">
+                                        <Run Text="X: "/>
+                                        <Run Text="{Binding TileX}"/>
+                                        <Run Text="  Y: "/>
+                                        <Run Text="{Binding TileY}"/>
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <Separator Background="#3F3F46"/>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Ground Sprite 1" Foreground="#969696" FontSize="11"/>
+                                    <TextBlock Text="{Binding GroundSprite1Info}" Foreground="#CCCCCC"/>
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Ground Sprite 2" Foreground="#969696" FontSize="11"/>
+                                    <TextBlock Text="{Binding GroundSprite2Info}" Foreground="#CCCCCC"/>
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Foreground Sprite 1" Foreground="#969696" FontSize="11"/>
+                                    <TextBlock Text="{Binding ForegroundSprite1Info}" Foreground="#CCCCCC"/>
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Foreground Sprite 2" Foreground="#969696" FontSize="11"/>
+                                    <TextBlock Text="{Binding ForegroundSprite2Info}" Foreground="#CCCCCC"/>
+                                </StackPanel>
+
+                                <Separator Background="#3F3F46"/>
+
+                                <StackPanel Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="Flags" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                                        <TextBlock Text="{Binding FlagLetters}" Foreground="#007ACC" FontFamily="Consolas"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding FlagsDisplay}" Foreground="#969696" FontSize="11" TextWrapping="Wrap"/>
+                                </StackPanel>
+
+                                <Separator Background="#3F3F46"/>
+
+                                <TextBlock Text="Entities" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Item" Foreground="#969696" FontSize="11"/>
+                                    <TextBlock Text="{Binding ItemInfo}" Foreground="#CCCCCC"/>
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Character" Foreground="#969696" FontSize="11"/>
+                                    <TextBlock Text="{Binding CharacterInfo}" Foreground="#CCCCCC"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

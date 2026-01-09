@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Astonia3.Editor.Views.Dialogs.RemoteFileBrowserDialog"
+        Title="Remote File Browser"
+        Width="600" Height="500"
+        WindowStartupLocation="CenterOwner"
+        Background="#252526">
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="16">
+        <!-- Path bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,8">
+            <Button x:Name="BackButton" Content="Back" Padding="12,6" Margin="0,0,4,0" Click="OnBackClick" IsEnabled="False"/>
+            <Button Grid.Column="1" x:Name="UpButton" Content="Up" Padding="12,6" Margin="0,0,8,0" Click="OnUpClick"/>
+            <TextBox Grid.Column="2" x:Name="PathTextBox" Padding="8,6"/>
+            <Button Grid.Column="3" Content="Go" Padding="12,6" Margin="8,0,0,0" Click="OnGoClick"/>
+        </Grid>
+
+        <!-- File list -->
+        <Border Grid.Row="1" Background="#1E1E1E" CornerRadius="4" BorderBrush="#3F3F46" BorderThickness="1">
+            <ListBox x:Name="FileListBox"
+                     Background="Transparent"
+                     DoubleTapped="OnFileDoubleTapped"
+                     SelectionChanged="OnFileSelectionChanged">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Icon}"
+                                       Width="24"
+                                       FontFamily="Segoe UI Symbol"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding Name}"
+                                       VerticalAlignment="Center"
+                                       Foreground="#F1F1F1"/>
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding SizeDisplay}"
+                                       Foreground="#969696"
+                                       VerticalAlignment="Center"
+                                       Margin="16,0,0,0"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- Status -->
+        <TextBlock Grid.Row="2" x:Name="StatusText" Text="Ready" Foreground="#969696" Margin="0,8,0,8"/>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="DownloadButton" Content="Download" Padding="16,8" Click="OnDownloadClick" IsEnabled="False"/>
+            <Button x:Name="UploadButton" Content="Upload to Server" Padding="16,8" Click="OnUploadClick"/>
+            <Button Content="Close" Padding="16,8" Click="OnCloseClick"/>
+        </StackPanel>
+    </Grid>
+</Window>
