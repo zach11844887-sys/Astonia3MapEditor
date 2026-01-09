@@ -80,6 +80,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private SyncPanelViewModel _syncPanel;
 
+    [ObservableProperty]
+    private PrefabBrowserViewModel _prefabBrowser;
+
     public bool HasActiveDocument => ActiveDocument != null;
     public string ActiveToolName => ActiveTool?.Name ?? "None";
     public CommandManager CommandManager => _commandManager;
@@ -105,6 +108,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _inspector = new InspectorViewModel(spriteService);
         _server = new ServerViewModel();
         _syncPanel = new SyncPanelViewModel(_server.SshService);
+        _prefabBrowser = new PrefabBrowserViewModel();
 
         // Subscribe to tool manager events
         _toolManager.ActiveToolChanged += OnActiveToolChanged;

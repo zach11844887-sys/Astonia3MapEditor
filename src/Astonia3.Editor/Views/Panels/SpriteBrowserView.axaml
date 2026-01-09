@@ -109,7 +109,9 @@
                                 Padding="2"
                                 Margin="2"
                                 Background="{Binding IsSelected, Converter={StaticResource BoolToBackgroundConverter}}"
-                                ToolTip.Tip="{Binding Id, StringFormat='Sprite {0}'}">
+                                ToolTip.Tip="{Binding Id, StringFormat='Sprite {0} (drag to place)'}"
+                                PointerPressed="OnSpritePointerPressed"
+                                Tag="{Binding}">
                             <Border Width="{ReflectionBinding DataContext.GridSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     Height="{ReflectionBinding DataContext.GridSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     Background="#1A1A1A"

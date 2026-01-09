@@ -11,6 +11,8 @@ using SkiaSharp;
 using Astonia3.Editor.Core.Models.Map;
 using Astonia3.Editor.Core.Rendering;
 using Astonia3.Editor.Core.Services.Sprites;
+using Astonia3.Editor.Core.Services.DragDrop;
+using Astonia3.Editor.Views.Panels;
 using MapRenderOptions = Astonia3.Editor.Core.Rendering.RenderOptions;
 
 namespace Astonia3.Editor.Views.Controls;
@@ -39,6 +41,12 @@ public class MapCanvas : Control
     // Mouse interaction state
     private bool _isPanning = false;
     private Point _lastMousePosition;
+
+    // Drag-drop state
+    private bool _isDragOver = false;
+    private int _dragTileX = -1;
+    private int _dragTileY = -1;
+    private DragPayload? _currentDragPayload;
 
     #region Dependency Properties
 
@@ -88,6 +96,8 @@ public class MapCanvas : Control
     public event EventHandler<TileEventArgs>? TileMouseMove;
     public event EventHandler<float>? ZoomChanged;
     public event EventHandler<ViewportEventArgs>? ViewportChanged;
+    public event EventHandler<SpritePlacedEventArgs>? SpritePlaced;
+    public event EventHandler<PrefabPlacedEventArgs>? PrefabPlaced;
 
     #endregion
 
@@ -118,6 +128,66 @@ public class MapCanvas : Control
             if (_renderer != null) _renderer.ShowFlagOverlay = ShowFlagOverlay;
             InvalidateVisual();
         });
+
+        // Subscribe to drag-drop events
+        SpriteBrowserView.DragDropService.DragStarted += OnDragStarted;
+        SpriteBrowserView.DragDropService.DragEnded += OnDragEnded;
+    }
+
+    private void OnDragStarted(object? sender, Core.Services.DragDrop.DragEventArgs e)
+    {
+        _isDragOver = true;
+        _currentDragPayload = e.Payload;
+        RequestRender();
+    }
+
+    private void OnDragEnded(object? sender, Core.Services.DragDrop.DragEventArgs e)
+    {
+        if (e.Cancelled)
+        {
+            _isDragOver = false;
+            _currentDragPayload = null;
+            _dragTileX = -1;
+            _dragTileY = -1;
+            RequestRender();
+            return;
+        }
+
+        // Handle the drop
+        if (_currentDragPayload != null && _dragTileX >= 0 && _dragTileY >= 0)
+        {
+            HandleDrop(_dragTileX, _dragTileY, _currentDragPayload);
+        }
+
+        _isDragOver = false;
+        _currentDragPayload = null;
+        _dragTileX = -1;
+        _dragTileY = -1;
+        RequestRender();
+    }
+
+    private void HandleDrop(int tileX, int tileY, DragPayload payload)
+    {
+        if (Document == null) return;
+
+        switch (payload.Type)
+        {
+            case DragPayloadType.Sprite when payload.SpriteId.HasValue:
+                SpritePlaced?.Invoke(this, new SpritePlacedEventArgs(
+                    tileX, tileY, payload.SpriteId.Value, payload.TargetLayer
+                ));
+                break;
+
+            case DragPayloadType.Entity when !string.IsNullOrEmpty(payload.EntityId):
+                // TODO: Handle entity drop
+                break;
+
+            case DragPayloadType.Prefab when !string.IsNullOrEmpty(payload.PrefabId):
+                PrefabPlaced?.Invoke(this, new PrefabPlacedEventArgs(
+                    tileX, tileY, payload.PrefabId
+                ));
+                break;
+        }
     }
 
     public void Initialize(IPakFileService spriteService)
@@ -291,6 +361,17 @@ public class MapCanvas : Control
         var point = e.GetCurrentPoint(this);
         var (tileX, tileY) = ScreenToTile(point.Position);
 
+        // Handle drag drop completion
+        if (_isDragOver && SpriteBrowserView.DragDropService.IsDragging)
+        {
+            _dragTileX = tileX;
+            _dragTileY = tileY;
+            SpriteBrowserView.DragDropService.EndDrag(tileX, tileY);
+            e.Handled = true;
+            e.Pointer.Capture(null);
+            return;
+        }
+
         if (_isLeftButtonDown)
         {
             _isLeftButtonDown = false;
@@ -334,8 +415,17 @@ public class MapCanvas : Control
             // Update hovered tile
             var (tileX, tileY) = ScreenToTile(currentPosition);
 
+            // Update drag position if dragging
+            if (_isDragOver && SpriteBrowserView.DragDropService.IsDragging)
+            {
+                _dragTileX = tileX;
+                _dragTileY = tileY;
+                SpriteBrowserView.DragDropService.UpdatePosition(currentPosition.X, currentPosition.Y, tileX, tileY);
+                RequestRender();
+            }
+
             // Always fire move event for tools (for brush strokes, etc.)
-            if (_isLeftButtonDown)
+            if (_isLeftButtonDown && !_isDragOver)
             {
                 TileMouseMove?.Invoke(this, new TileEventArgs(tileX, tileY, e.KeyModifiers));
             }
@@ -626,5 +716,41 @@ public class ViewportEventArgs : EventArgs
         Y = y;
         Width = width;
         Height = height;
+    }
+}
+
+/// <summary>
+/// Event args for sprite placement via drag-and-drop
+/// </summary>
+public class SpritePlacedEventArgs : EventArgs
+{
+    public int TileX { get; }
+    public int TileY { get; }
+    public int SpriteId { get; }
+    public int Layer { get; }
+
+    public SpritePlacedEventArgs(int tileX, int tileY, int spriteId, int layer)
+    {
+        TileX = tileX;
+        TileY = tileY;
+        SpriteId = spriteId;
+        Layer = layer;
+    }
+}
+
+/// <summary>
+/// Event args for prefab placement via drag-and-drop
+/// </summary>
+public class PrefabPlacedEventArgs : EventArgs
+{
+    public int TileX { get; }
+    public int TileY { get; }
+    public string PrefabId { get; }
+
+    public PrefabPlacedEventArgs(int tileX, int tileY, string prefabId)
+    {
+        TileX = tileX;
+        TileY = tileY;
+        PrefabId = prefabId;
     }
 }

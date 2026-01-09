@@ -155,8 +155,8 @@
                         <TabItem Header="Entities">
                             <TextBlock Text="Entities panel here" Margin="8" Foreground="#969696"/>
                         </TabItem>
-                        <TabItem Header="Presets">
-                            <TextBlock Text="Presets will go here" Margin="8" Foreground="#969696"/>
+                        <TabItem Header="Prefabs">
+                            <panels:PrefabBrowserView DataContext="{Binding PrefabBrowser}"/>
                         </TabItem>
                     </TabControl>
                 </DockPanel>

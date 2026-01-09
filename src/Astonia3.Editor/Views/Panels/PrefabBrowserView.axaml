@@ -1,0 +1,154 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Astonia3.Editor.ViewModels"
+             xmlns:converters="using:Astonia3.Editor.Converters"
+             mc:Ignorable="d" d:DesignWidth="250" d:DesignHeight="500"
+             x:Class="Astonia3.Editor.Views.Panels.PrefabBrowserView"
+             x:DataType="vm:PrefabBrowserViewModel">
+
+    <UserControl.Resources>
+        <converters:BoolToBackgroundConverter x:Key="BoolToBackgroundConverter"/>
+        <converters:SKBitmapToAvaloniaBitmapConverter x:Key="SKBitmapConverter"/>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Search bar -->
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Grid.Column="0"
+                         Text="{Binding SearchQuery}"
+                         Watermark="Search prefabs..."
+                         Padding="8,4"/>
+                <Button Grid.Column="1"
+                        Content="X"
+                        Command="{Binding ClearSearchCommand}"
+                        Padding="8,4"
+                        Margin="4,0,0,0"
+                        IsVisible="{Binding SearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        ToolTip.Tip="Clear search"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Padding="8,4" Background="#2D2D30">
+            <TextBlock Text="{Binding StatusText}"
+                       FontSize="11"
+                       Foreground="#888888"/>
+        </Border>
+
+        <!-- Main content -->
+        <Grid RowDefinitions="Auto,*">
+            <!-- Category tabs -->
+            <ScrollViewer Grid.Row="0"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled"
+                          Margin="4">
+                <ItemsControl ItemsSource="{Binding Categories}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="4"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Command="{ReflectionBinding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Padding="8,4"
+                                    Background="{Binding IsSelected, Converter={StaticResource BoolToBackgroundConverter}}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{Binding Name}"/>
+                                    <TextBlock Text="{Binding Count, StringFormat='({0})'}"
+                                               Foreground="#888888"
+                                               FontSize="10"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Prefab grid -->
+            <ScrollViewer Grid.Row="1"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding FilteredPrefabs}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Command="{ReflectionBinding DataContext.SelectPrefabCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Padding="4"
+                                    Margin="4"
+                                    Width="100"
+                                    Background="{Binding IsSelected, Converter={StaticResource BoolToBackgroundConverter}}"
+                                    ToolTip.Tip="{Binding Name}"
+                                    PointerPressed="OnPrefabPointerPressed"
+                                    Tag="{Binding}">
+                                <StackPanel Spacing="4">
+                                    <!-- Thumbnail -->
+                                    <Border Width="80" Height="80"
+                                            Background="#1A1A1A"
+                                            CornerRadius="4"
+                                            ClipToBounds="True">
+                                        <Grid>
+                                            <Image Source="{Binding Thumbnail, Converter={StaticResource SKBitmapConverter}}"
+                                                   Stretch="Uniform"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                            <!-- Placeholder when no thumbnail -->
+                                            <Border Background="#2A2A2A"
+                                                    IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}">
+                                                <TextBlock Text="{Binding SizeText}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="#666666"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Name -->
+                                    <TextBlock Text="{Binding Name}"
+                                               FontSize="11"
+                                               TextAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxWidth="90"/>
+
+                                    <!-- Size -->
+                                    <TextBlock Text="{Binding SizeText}"
+                                               FontSize="9"
+                                               Foreground="#666666"
+                                               TextAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Empty state -->
+            <Border Grid.Row="1"
+                    IsVisible="{Binding !FilteredPrefabs.Count}"
+                    Background="Transparent">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+                    <TextBlock Text="No prefabs found"
+                               Foreground="#666666"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Select tiles and press Ctrl+Shift+S to create a prefab"
+                               Foreground="#555555"
+                               FontSize="11"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="180"
+                               TextAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

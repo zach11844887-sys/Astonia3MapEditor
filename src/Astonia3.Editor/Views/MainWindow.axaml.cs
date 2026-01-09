@@ -4,6 +4,8 @@ using Avalonia.Interactivity;
 using Astonia3.Editor.ViewModels;
 using Astonia3.Editor.Views.Controls;
 using Astonia3.Editor.Views.Dialogs;
+using Astonia3.Editor.Core.Commands;
+using Astonia3.Editor.Core.Services.Prefabs;
 using ToolMouseButton = Astonia3.Editor.Core.Tools.MouseButton;
 
 namespace Astonia3.Editor.Views;
@@ -39,6 +41,8 @@ public partial class MainWindow : Window
             _mapCanvas.TileMouseMove += OnTileMouseMove;
             _mapCanvas.ZoomChanged += OnZoomChanged;
             _mapCanvas.ViewportChanged += OnViewportChanged;
+            _mapCanvas.SpritePlaced += OnSpritePlaced;
+            _mapCanvas.PrefabPlaced += OnPrefabPlaced;
         }
 
         if (_minimap != null)
@@ -254,6 +258,36 @@ public partial class MainWindow : Window
     private void OnMinimapNavigate(object? sender, MinimapNavigateEventArgs e)
     {
         _mapCanvas?.NavigateToTile(e.TileX, e.TileY);
+    }
+
+    private void OnSpritePlaced(object? sender, SpritePlacedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        if (vm.ActiveDocument == null) return;
+
+        // Create and execute a command to place the sprite
+        var command = new SetSpriteCommand(vm.ActiveDocument, e.TileX, e.TileY, e.Layer, e.SpriteId);
+        vm.CommandManager.Execute(command);
+
+        // Trigger a redraw
+        _mapCanvas?.InvalidateVisual();
+    }
+
+    private async void OnPrefabPlaced(object? sender, PrefabPlacedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        if (vm.ActiveDocument == null) return;
+
+        // Load the prefab data
+        var prefabFile = await vm.PrefabBrowser.PrefabService.LoadPrefabDataAsync(e.PrefabId);
+        if (prefabFile == null) return;
+
+        // Create and execute a command to place the prefab
+        var command = new PlacePrefabCommand(vm.ActiveDocument, e.TileX, e.TileY, prefabFile);
+        vm.CommandManager.Execute(command);
+
+        // Trigger a redraw
+        _mapCanvas?.InvalidateVisual();
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
