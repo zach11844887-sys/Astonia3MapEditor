@@ -1,0 +1,204 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Astonia3.Editor.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="600"
+             x:Class="Astonia3.Editor.Views.Panels.SyncPanelView"
+             x:DataType="vm:SyncPanelViewModel">
+
+    <DockPanel>
+        <!-- Header -->
+        <Border DockPanel.Dock="Top" Padding="8" Background="#2D2D30">
+            <TextBlock Text="Server Sync" FontWeight="SemiBold" FontSize="14"/>
+        </Border>
+
+        <!-- Status bar at bottom -->
+        <Border DockPanel.Dock="Bottom" Padding="8,4" Background="#2D2D30">
+            <Grid ColumnDefinitions="Auto,*">
+                <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,0,8,0">
+                    <Ellipse.Fill>
+                        <SolidColorBrush Color="{Binding StatusColor}"/>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11" Foreground="#969696" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Border>
+
+        <ScrollViewer>
+            <StackPanel Spacing="12" Margin="8">
+
+                <!-- Project Folder Section -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Project Folder" FontWeight="SemiBold" FontSize="12" Foreground="#CCCCCC"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding ProjectPath}"
+                                 Watermark="Select project folder..."
+                                 IsReadOnly="True"
+                                 Padding="8,6"/>
+                        <Button Grid.Column="1"
+                                Content="Browse"
+                                Margin="4,0,0,0"
+                                Padding="12,6"
+                                Click="OnBrowseFolderClick"/>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Server Settings Section -->
+                <Expander Header="Server Settings" IsExpanded="True">
+                    <StackPanel Spacing="8" Margin="0,8,0,0">
+                        <Grid ColumnDefinitions="80,*">
+                            <TextBlock Grid.Column="0" Text="Host:" VerticalAlignment="Center" Foreground="#969696"/>
+                            <TextBox Grid.Column="1" Text="{Binding ServerHost}" Watermark="hostname or IP" Padding="8,4"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="80,*">
+                            <TextBlock Grid.Column="0" Text="Port:" VerticalAlignment="Center" Foreground="#969696"/>
+                            <NumericUpDown Grid.Column="1" Value="{Binding ServerPort}" Minimum="1" Maximum="65535" Padding="8,4"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="80,*">
+                            <TextBlock Grid.Column="0" Text="Username:" VerticalAlignment="Center" Foreground="#969696"/>
+                            <TextBox Grid.Column="1" Text="{Binding ServerUsername}" Watermark="SSH username" Padding="8,4"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="80,*">
+                            <TextBlock Grid.Column="0" Text="Password:" VerticalAlignment="Center" Foreground="#969696"/>
+                            <TextBox Grid.Column="1" Text="{Binding ServerPassword}" PasswordChar="*" Watermark="SSH password" Padding="8,4"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="80,*">
+                            <TextBlock Grid.Column="0" Text="Zones Path:" VerticalAlignment="Center" Foreground="#969696"/>
+                            <TextBox Grid.Column="1" Text="{Binding ServerZonesPath}" Watermark="/home/astonia/server/zones/" Padding="8,4"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="80,*">
+                            <TextBlock Grid.Column="0" Text="Zone ID:" VerticalAlignment="Center" Foreground="#969696"/>
+                            <NumericUpDown Grid.Column="1" Value="{Binding ZoneId}" Minimum="1" Maximum="999" Padding="8,4"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                            <Button Content="Test Connection"
+                                    Command="{Binding TestConnectionCommand}"
+                                    Padding="12,6"/>
+                            <Button Content="Save Settings"
+                                    Command="{Binding SaveSettingsCommand}"
+                                    Padding="12,6"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Sync Status Section -->
+                <Border Background="#252526" CornerRadius="4" Padding="12">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Sync Status" FontWeight="SemiBold" FontSize="12"/>
+
+                        <!-- Progress bar (visible during sync) -->
+                        <ProgressBar Value="{Binding SyncProgress}"
+                                     Maximum="100"
+                                     Height="4"
+                                     IsVisible="{Binding IsSyncing}"/>
+                        <TextBlock Text="{Binding CurrentOperation}"
+                                   FontSize="11"
+                                   Foreground="#969696"
+                                   IsVisible="{Binding IsSyncing}"/>
+
+                        <!-- Status counts -->
+                        <Grid ColumnDefinitions="*,*,*" IsVisible="{Binding !IsSyncing}">
+                            <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding LocalChangesCount}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#CCA700"/>
+                                <TextBlock Text="Local" FontSize="10" Foreground="#969696" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding ServerChangesCount}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#007ACC"/>
+                                <TextBlock Text="Server" FontSize="10" Foreground="#969696" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding ConflictsCount}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#F14C4C"/>
+                                <TextBlock Text="Conflicts" FontSize="10" Foreground="#969696" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Last sync time -->
+                        <TextBlock FontSize="10" Foreground="#696969" HorizontalAlignment="Center" IsVisible="{Binding LastSyncTime, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="Last sync: {0}">
+                                    <Binding Path="LastSyncTime"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- Sync Actions -->
+                <Grid ColumnDefinitions="*,*,*" Margin="0,4,0,0">
+                    <Button Grid.Column="0"
+                            Content="Refresh"
+                            Command="{Binding RefreshStatusCommand}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Margin="0,0,4,0"
+                            Padding="8,8"/>
+                    <Button Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Margin="2,0"
+                            Padding="8,8"
+                            Command="{Binding PullCommand}"
+                            IsEnabled="{Binding CanPull}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Pull" VerticalAlignment="Center"/>
+                            <TextBlock Text="↓" FontSize="14" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Margin="4,0,0,0"
+                            Padding="8,8"
+                            Command="{Binding PushCommand}"
+                            IsEnabled="{Binding CanPush}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Push" VerticalAlignment="Center"/>
+                            <TextBlock Text="↑" FontSize="14" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- Options -->
+                <CheckBox Content="Auto-reload maps after push"
+                          IsChecked="{Binding AutoReloadOnPush}"
+                          Margin="0,4,0,0"/>
+
+                <!-- Modified Files List -->
+                <Expander Header="Modified Files" IsExpanded="True" IsVisible="{Binding ModifiedFiles.Count}">
+                    <ListBox ItemsSource="{Binding ModifiedFiles}"
+                             MaxHeight="200"
+                             Background="Transparent"
+                             Padding="0"
+                             Margin="0,8,0,0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2">
+                                    <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,0,8,0">
+                                        <Ellipse.Fill>
+                                            <SolidColorBrush Color="{Binding StatusColor}"/>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding FileName}"
+                                               FontSize="11"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding StatusText}"
+                                               FontSize="10"
+                                               Foreground="#969696"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,0,0"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Expander>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

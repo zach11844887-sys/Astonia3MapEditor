@@ -201,7 +201,7 @@
 
             <GridSplitter Grid.Column="3" Width="5" Background="#3F3F46" ResizeDirection="Columns"/>
 
-            <!-- Right Panel: Inspector and Minimap -->
+            <!-- Right Panel: Inspector, Sync, and Minimap -->
             <Border Grid.Column="4" Background="#252526" BorderBrush="#3F3F46" BorderThickness="1">
                 <DockPanel>
                     <!-- Minimap -->
@@ -216,71 +216,76 @@
                         </DockPanel>
                     </Border>
 
-                    <!-- Inspector -->
-                    <DockPanel DataContext="{Binding Inspector}">
-                        <Border DockPanel.Dock="Top" Background="#2D2D30" Padding="8,4">
-                            <TextBlock Text="Inspector" FontWeight="SemiBold" Foreground="#F1F1F1"/>
-                        </Border>
-                        <ScrollViewer>
-                            <StackPanel Margin="8" Spacing="8">
-                                <TextBlock Text="Hovered Tile" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                    <!-- Tabbed panel for Inspector and Sync -->
+                    <TabControl Background="#252526">
+                        <!-- Inspector Tab -->
+                        <TabItem Header="Inspector">
+                            <ScrollViewer DataContext="{Binding Inspector}">
+                                <StackPanel Margin="8" Spacing="8">
+                                    <TextBlock Text="Hovered Tile" FontWeight="SemiBold" Foreground="#F1F1F1"/>
 
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Coordinates" Foreground="#969696" FontSize="11"/>
-                                    <TextBlock Foreground="#CCCCCC">
-                                        <Run Text="X: "/>
-                                        <Run Text="{Binding TileX}"/>
-                                        <Run Text="  Y: "/>
-                                        <Run Text="{Binding TileY}"/>
-                                    </TextBlock>
-                                </StackPanel>
-
-                                <Separator Background="#3F3F46"/>
-
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Ground Sprite 1" Foreground="#969696" FontSize="11"/>
-                                    <TextBlock Text="{Binding GroundSprite1Info}" Foreground="#CCCCCC"/>
-                                </StackPanel>
-
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Ground Sprite 2" Foreground="#969696" FontSize="11"/>
-                                    <TextBlock Text="{Binding GroundSprite2Info}" Foreground="#CCCCCC"/>
-                                </StackPanel>
-
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Foreground Sprite 1" Foreground="#969696" FontSize="11"/>
-                                    <TextBlock Text="{Binding ForegroundSprite1Info}" Foreground="#CCCCCC"/>
-                                </StackPanel>
-
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Foreground Sprite 2" Foreground="#969696" FontSize="11"/>
-                                    <TextBlock Text="{Binding ForegroundSprite2Info}" Foreground="#CCCCCC"/>
-                                </StackPanel>
-
-                                <Separator Background="#3F3F46"/>
-
-                                <StackPanel Spacing="4">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="Flags" FontWeight="SemiBold" Foreground="#F1F1F1"/>
-                                        <TextBlock Text="{Binding FlagLetters}" Foreground="#007ACC" FontFamily="Consolas"/>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Coordinates" Foreground="#969696" FontSize="11"/>
+                                        <TextBlock Foreground="#CCCCCC">
+                                            <Run Text="X: "/>
+                                            <Run Text="{Binding TileX}"/>
+                                            <Run Text="  Y: "/>
+                                            <Run Text="{Binding TileY}"/>
+                                        </TextBlock>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding FlagsDisplay}" Foreground="#969696" FontSize="11" TextWrapping="Wrap"/>
-                                </StackPanel>
 
-                                <Separator Background="#3F3F46"/>
+                                    <Separator Background="#3F3F46"/>
 
-                                <TextBlock Text="Entities" FontWeight="SemiBold" Foreground="#F1F1F1"/>
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Item" Foreground="#969696" FontSize="11"/>
-                                    <TextBlock Text="{Binding ItemInfo}" Foreground="#CCCCCC"/>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Ground Sprite 1" Foreground="#969696" FontSize="11"/>
+                                        <TextBlock Text="{Binding GroundSprite1Info}" Foreground="#CCCCCC"/>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Ground Sprite 2" Foreground="#969696" FontSize="11"/>
+                                        <TextBlock Text="{Binding GroundSprite2Info}" Foreground="#CCCCCC"/>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Foreground Sprite 1" Foreground="#969696" FontSize="11"/>
+                                        <TextBlock Text="{Binding ForegroundSprite1Info}" Foreground="#CCCCCC"/>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Foreground Sprite 2" Foreground="#969696" FontSize="11"/>
+                                        <TextBlock Text="{Binding ForegroundSprite2Info}" Foreground="#CCCCCC"/>
+                                    </StackPanel>
+
+                                    <Separator Background="#3F3F46"/>
+
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="Flags" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                                            <TextBlock Text="{Binding FlagLetters}" Foreground="#007ACC" FontFamily="Consolas"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding FlagsDisplay}" Foreground="#969696" FontSize="11" TextWrapping="Wrap"/>
+                                    </StackPanel>
+
+                                    <Separator Background="#3F3F46"/>
+
+                                    <TextBlock Text="Entities" FontWeight="SemiBold" Foreground="#F1F1F1"/>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Item" Foreground="#969696" FontSize="11"/>
+                                        <TextBlock Text="{Binding ItemInfo}" Foreground="#CCCCCC"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Character" Foreground="#969696" FontSize="11"/>
+                                        <TextBlock Text="{Binding CharacterInfo}" Foreground="#CCCCCC"/>
+                                    </StackPanel>
                                 </StackPanel>
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Character" Foreground="#969696" FontSize="11"/>
-                                    <TextBlock Text="{Binding CharacterInfo}" Foreground="#CCCCCC"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </DockPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- Sync Tab -->
+                        <TabItem Header="Sync">
+                            <panels:SyncPanelView DataContext="{Binding SyncPanel}"/>
+                        </TabItem>
+                    </TabControl>
                 </DockPanel>
             </Border>
         </Grid>

@@ -77,6 +77,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private ServerViewModel _server;
 
+    [ObservableProperty]
+    private SyncPanelViewModel _syncPanel;
+
     public bool HasActiveDocument => ActiveDocument != null;
     public string ActiveToolName => ActiveTool?.Name ?? "None";
     public CommandManager CommandManager => _commandManager;
@@ -101,6 +104,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _spriteBrowser = new SpriteBrowserViewModel(spriteService);
         _inspector = new InspectorViewModel(spriteService);
         _server = new ServerViewModel();
+        _syncPanel = new SyncPanelViewModel(_server.SshService);
 
         // Subscribe to tool manager events
         _toolManager.ActiveToolChanged += OnActiveToolChanged;
